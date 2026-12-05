@@ -18,7 +18,7 @@ Staquia is a configurable, zero dependency, lexicographic **position** algorithm
 
 When an item is moved, only **its own** position changes, the surrounding items never need to be updated. This makes it ideal for lists and tables stored in a database, where reordering one row should mean writing one row.
 
-The [documentation site](https://nona9614.github.io/staquia/#view=get-started) explains how positions work, how to use them in a database and how to handle the errors.
+The [documentation site](https://nona9614.github.io/staquia/#view=get-started&lang=go) explains how positions work, how to use them in a database and how to handle the errors.
 
 This module is the Go version of the [staquia](https://github.com/Nona9614/staquia-js) JavaScript library (0.8.0), the [Rust crate](https://github.com/Nona9614/staquia-rust) (0.4.0), the [Python package](https://github.com/Nona9614/staquia-python) (0.1.1), the [.NET library](https://github.com/Nona9614/staquia-csharp) (0.2.0), the [Java library](https://github.com/Nona9614/staquia-java) (0.1.0) and the [Swift package](https://github.com/Nona9614/staquia-swift) (0.1.0). For the same system and operations all of them create **the same positions**, so a Go server can read and write the positions stored by a JavaScript client.
 
@@ -241,7 +241,7 @@ CREATE TABLE tasks (
 );
 ```
 
-Read the rows `ORDER BY position` into a list with `Set` (your own structs from `database/sql`, sqlx, pgx or GORM), and save only the rows each operation returns. The [Database chapter](https://nona9614.github.io/staquia/#view=database) has the collations of every database and how to migrate an integer order column.
+Read the rows `ORDER BY position` into a list with `Set` (your own structs from `database/sql`, sqlx, pgx or GORM), and save only the rows each operation returns. The [Database chapter](https://nona9614.github.io/staquia/#view=database&lang=go) has the collations of every database and how to migrate an integer order column.
 
 ## Concurrent edits (noise)
 

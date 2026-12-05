@@ -32,7 +32,7 @@ func (l *LexicalList[ID, T]) Remove(id ID) (T, error) {
 
 // Clear removes every item.
 func (l *LexicalList[ID, T]) Clear() {
-	clear(l.items)
+	l.items = map[ID]*LexicalItem[ID, T]{} // a new map: Go maps never shrink, clear() would keep the buckets
 	var zero ID
 	l.firstID, l.lastID, l.hasFirst = zero, zero, false
 	l.Deselect()
