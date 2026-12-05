@@ -31,7 +31,7 @@ This module is the Go version of Staquia, which exists in seven languages. For t
 | C# | [Staquia on NuGet](https://www.nuget.org/packages/Staquia) | 0.2.0 |
 | Java | [io.github.nona9614:staquia on Maven Central](https://central.sonatype.com/artifact/io.github.nona9614/staquia) | 0.1.0 |
 | Swift | [staquia-swift (Swift Package Manager)](https://github.com/Nona9614/staquia-swift) | 0.1.0 |
-| Go (this one) | [github.com/Nona9614/staquia-go](https://pkg.go.dev/github.com/Nona9614/staquia-go) | not tagged yet |
+| Go (this one) | [github.com/Nona9614/staquia-go](https://pkg.go.dev/github.com/Nona9614/staquia-go) | 0.1.0 |
 <!-- stq:end libraries -->
 
 - [Install](#install)
