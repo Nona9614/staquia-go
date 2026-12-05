@@ -2,7 +2,12 @@
 
 Select a version below to view the changelog history:
 
+- [Unreleased](#unreleased)
 - [Staquia 0.1.0](#v010) **Unreleased**
+
+## Unreleased
+
+- `LexicalError` has two new fields, `PreviousPosition` and `Position`, set for `NotOrdered`. The not-ordered error of `Set` names the two positions as they were received, and tells first to check that the database compares positions byte by byte (Postgres: `COLLATE "C"`): rows read with `ORDER BY position` come out of order with a wrong collation, and `SetUntrusted` would hide that.
 
 ## V0.1.0
 

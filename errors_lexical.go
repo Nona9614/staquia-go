@@ -24,7 +24,7 @@ const (
 	NotAdjacent
 	// InvalidPosition: Set received an item without a valid position (Cause, nil when it is empty).
 	InvalidPosition
-	// NotOrdered: Set received positions that are not in ascending order (Index, Previous, ID).
+	// NotOrdered: Set received positions that are not in ascending order (Index, Previous, ID and their positions).
 	NotOrdered
 )
 
@@ -52,6 +52,9 @@ type LexicalError[ID comparable] struct {
 	HasPrevious, HasNext bool
 	// Index is the index of the first item out of order (NotOrdered).
 	Index int
+	// PreviousPosition and Position are the positions of Previous and ID as they were received (NotOrdered): a
+	// database that does not compare bytes returns them out of order.
+	PreviousPosition, Position string
 	// Cause is the position error behind a LexicalPosition or InvalidPosition error.
 	Cause *PositionError
 }
@@ -121,7 +124,9 @@ func (e *LexicalError[ID]) Error() string {
 		}
 		return fmt.Sprintf("The item (id: %v) has an invalid position. %s Use 'SetUntrusted' to repair it.", e.ID, why)
 	default:
-		return fmt.Sprintf("The positions are not in ascending order (index %d: id %v is not after id %v). Use "+
-			"'SetUntrusted' to sort and repair them.", e.Index, e.ID, e.Previous)
+		return fmt.Sprintf("The positions are not in ascending order (index %d: id %v %q is not after id %v %q). "+
+			"Check that the database compares positions byte by byte (Postgres: COLLATE \"C\"); if the rows really "+
+			"are unsorted, use 'SetUntrusted' to sort and repair them.", e.Index, e.ID, e.Position, e.Previous,
+			e.PreviousPosition)
 	}
 }

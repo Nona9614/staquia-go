@@ -62,7 +62,7 @@ func (l *LexicalList[ID, T]) replace(values []T, untrusted bool) ([]LexicalItem[
 		for i := 1; i < len(values); i++ {
 			if comparePositions(originals[i-1], originals[i]) >= 0 {
 				return nil, &LexicalError[ID]{Kind: NotOrdered, Index: i, Previous: ids[i-1], HasPrevious: true,
-					ID: ids[i]}
+					ID: ids[i], PreviousPosition: *l.position(&values[i-1]), Position: *l.position(&values[i])}
 			}
 		}
 	} else {

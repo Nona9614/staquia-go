@@ -3,6 +3,7 @@ package staquia_test
 import (
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/Nona9614/staquia-go"
@@ -29,8 +30,12 @@ func TestListSetTrustedNotOrdered(t *testing.T) {
 	_, err := items.Set(values)
 	var failure *staquia.LexicalError[int]
 	if !errors.As(err, &failure) || failure.Kind != staquia.NotOrdered || failure.Index != 2 || failure.ID != 9 ||
-		failure.Previous != 8 {
+		failure.Previous != 8 || failure.PreviousPosition != "cccc" || failure.Position != "bbbb" {
 		t.Errorf("got %v", err)
+	}
+	if message := err.Error(); !strings.Contains(message, `(index 2: id 9 "bbbb" is not after id 8 "cccc")`) ||
+		!strings.Contains(message, `COLLATE "C"`) {
+		t.Errorf("message: %s", message)
 	}
 	if _, err := items.Set([]row{{7, "bbbb"}, {8, "bbbb!!"}}); lexicalKind(err) != staquia.NotOrdered {
 		t.Errorf("equal positions: got %v", err)
