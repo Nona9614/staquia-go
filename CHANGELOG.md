@@ -7,6 +7,9 @@ Select a version below to view the changelog history:
 
 ## Unreleased
 
+- `list.MoveTo(id, previous, next *ID)` takes optional neighbors, as they come from a request: it picks `Move`, `MoveAfter` or `MoveBefore`.
+- `Preset.WithNoise(noise)`: a preset with another noise in one call, `staquia.PresetAlphabet.WithNoise(staquia.NoiseOff)`.
+- README: the list stores values by copy; the shared database section and package table.
 - `LexicalError` has two new fields, `PreviousPosition` and `Position`, set for `NotOrdered`. The not-ordered error of `Set` names the two positions as they were received, and tells first to check that the database compares positions byte by byte (Postgres: `COLLATE "C"`): rows read with `ORDER BY position` come out of order with a wrong collation, and `SetUntrusted` would hide that.
 
 ## V0.1.0

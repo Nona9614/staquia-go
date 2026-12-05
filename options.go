@@ -51,6 +51,13 @@ func (p Preset) System() Staquia {
 	return Must(New(p.Options()))
 }
 
+// WithNoise is the system of the preset with another noise: PresetAlphabet.WithNoise(NoiseOff).
+func (p Preset) WithNoise(noise Noise) Staquia {
+	options := p.Options()
+	options.Noise = noise
+	return Must(New(options))
+}
+
 // Default is the default system (PresetDefault).
 func Default() Staquia { return PresetDefault.System() }
 

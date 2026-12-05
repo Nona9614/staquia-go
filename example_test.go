@@ -179,9 +179,7 @@ func ExampleLexicalList_Repair() {
 }
 
 func ExampleStaquia_Noisy() {
-	options := staquia.PresetDefault.Options()
-	options.Noise = staquia.NoiseHigh
-	noisy := staquia.Must(staquia.New(options))
+	noisy := staquia.PresetDefault.WithNoise(staquia.NoiseHigh)
 	start, _ := noisy.Start()
 	fmt.Println(start.Len()) // N and two random digits
 	// Output: 7

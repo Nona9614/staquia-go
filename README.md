@@ -12,7 +12,7 @@ Short lexicographic positions for ordered lists: moving an item writes one row.
 
 - Zero dependencies, only the standard library. Systems and positions are immutable values, safe to share between goroutines.
 - Errors are values: `*PositionError`, `*LexicalError[ID]` and `*CreateError`, matched with `errors.Is` and `errors.As`.
-- The same positions as the JavaScript, Rust, Python, C#, Java and Swift libraries, checked with more than 50,000 recorded operations.
+- The same positions in all seven languages, checked with more than 50,000 recorded operations.
 
 Staquia is a configurable, zero dependency, lexicographic **position** algorithm. It solves the reinsertion and sorting problem of long lists: every item stores a short string position, and sorting those strings gives the order of the list.
 
@@ -20,7 +20,19 @@ When an item is moved, only **its own** position changes, the surrounding items 
 
 The [documentation site](https://nona9614.github.io/staquia/#view=get-started&lang=go) explains how positions work, how to use them in a database and how to handle the errors.
 
-This module is the Go version of the [staquia](https://github.com/Nona9614/staquia-js) JavaScript library (0.8.0), the [Rust crate](https://github.com/Nona9614/staquia-rust) (0.4.0), the [Python package](https://github.com/Nona9614/staquia-python) (0.1.1), the [.NET library](https://github.com/Nona9614/staquia-csharp) (0.2.0), the [Java library](https://github.com/Nona9614/staquia-java) (0.1.0) and the [Swift package](https://github.com/Nona9614/staquia-swift) (0.1.0). For the same system and operations all of them create **the same positions**, so a Go server can read and write the positions stored by a JavaScript client.
+<!-- stq:begin libraries -->
+This module is the Go version of Staquia, which exists in seven languages. For the same system and operations all of them create **the same positions**, so a Go server can read and write the positions stored by a JavaScript client. The tests of the repository replay more than 50,000 operations recorded with the JavaScript library and assert the same strings.
+
+| Language | Package | Version |
+| -------- | ------- | ------- |
+| JavaScript | [staquia on npm](https://www.npmjs.com/package/staquia) | 0.8.0 |
+| Rust | [staquia on crates.io](https://crates.io/crates/staquia) | 0.4.0 |
+| Python | [staquia on PyPI](https://pypi.org/project/staquia/) | 0.1.1 |
+| C# | [Staquia on NuGet](https://www.nuget.org/packages/Staquia) | 0.2.0 |
+| Java | [io.github.nona9614:staquia on Maven Central](https://central.sonatype.com/artifact/io.github.nona9614/staquia) | 0.1.0 |
+| Swift | [staquia-swift (Swift Package Manager)](https://github.com/Nona9614/staquia-swift) | 0.1.0 |
+| Go (this one) | [github.com/Nona9614/staquia-go](https://pkg.go.dev/github.com/Nona9614/staquia-go) | not tagged yet |
+<!-- stq:end libraries -->
 
 - [Install](#install)
 - [Quick start](#quick-start)
@@ -110,7 +122,7 @@ if err != nil {
 
 ### Presets
 
-Ready to use systems, no parameters to choose. `staquia.ASCII()` and the other presets have the defaults; change their `Options` for other lengths or noise:
+Ready to use systems, no parameters to choose. `staquia.ASCII()` and the other presets have the defaults; `staquia.PresetASCII.WithNoise(staquia.NoiseOff)` changes only the noise, and their `Options` the lengths too:
 
 ```go
 options := staquia.PresetURLSafe.Options()
@@ -188,13 +200,14 @@ The two warnings, `ErrThresholdReached` and `ErrCollisionRisk`, return the valid
 
 ## Lexical list
 
-`LexicalList[ID, T]` keeps the order of your values and their positions in sync, a linked list of items found by their id. Every operation writes the new position into the changed values and returns them: in the usual case only one, the only row to save. When an operation fails, the list doesn't change.
+`LexicalList[ID, T]` keeps the order of your values and their positions in sync, a linked list of items found by their id. Every operation writes the new position into the changed values and returns them: in the usual case only one, the only row to save. When an operation fails, the list doesn't change. The list stores your values **by copy** (`T`, not `*T`): `Append(task)` writes the position into the list's copy, so read it from the returned item's `Value`, not from your `task`.
 
 | Method | |
 | --- | --- |
 | `Append` / `Prepend` | adds at the end / start |
 | `Move(id, previous, next)` | moves between two neighbors, only the moved item changes |
 | `MoveAfter(id, previous)` / `MoveBefore(id, next)` | moves to the end / start, or after / before a neighbor |
+| `MoveTo(id, previous, next *ID)` | the neighbors from a request, either one `nil`: picks `Move`, `MoveAfter` or `MoveBefore` |
 | `Remove(id)` / `Clear()` | removes the item and gives its value back / removes every item |
 | `Set(values)` | loads rows already sorted by position, verified and not changed |
 | `SetUntrusted(values)` | loads untrusted rows and repairs them: sorted, duplicates and invalid positions given new ones |
@@ -226,9 +239,20 @@ if _, err := list.Move(id, previous, next); errors.As(err, &full) {
 }
 ```
 
+`Repair` takes any item next to the full gap: the item before it, or the one after it when the move goes to the top and there is no item before it.
+
 ## Storing positions in a database
 
-Store the position in a text column of the preset's `MaxLength()` (25), with a binary collation so the database compares it byte by byte (SQLite's default `BINARY` does), and a unique constraint per list:
+<!-- stq:begin database -->
+Store the position in a text column and always read the rows `ORDER BY position`. The database **must compare the positions byte by byte** (a binary collation), otherwise its order won't match the library order: many collations ignore symbols like the `!` zero, or the letter case.
+
+| Database   | Binary collation                                            |
+| ---------- | ----------------------------------------------------------- |
+| PostgreSQL | `COLLATE "C"` or `COLLATE "POSIX"`                          |
+| MySQL      | `utf8mb4_bin`                                               |
+| SQL Server | `Latin1_General_100_BIN2_UTF8` (or any `_BIN2` collation)   |
+| SQLite     | `BINARY` (the default)                                      |
+| MongoDB    | The default string comparison, without a `collation` option |
 
 ```sql
 -- PostgreSQL
@@ -237,22 +261,24 @@ CREATE TABLE tasks (
   list_id  integer NOT NULL,
   title    text NOT NULL,
   position varchar(25) COLLATE "C" NOT NULL,
+  -- One position per list, checked at the end of the transaction
   CONSTRAINT tasks_position UNIQUE (list_id, position) DEFERRABLE INITIALLY DEFERRED
 );
 ```
 
-Only PostgreSQL can defer the unique check to the end of the transaction. SQLite (whose default `BINARY` collation is already right: drop `COLLATE` and `DEFERRABLE`, keep a plain `UNIQUE (list_id, position)`), MySQL and SQL Server check it row by row or statement by statement, so a `Repair` or `Rebalance` saved row by row can fail: a new position may still belong to a row saved a moment later. Save those rows in two steps in the same transaction: first `UPDATE tasks SET position = CONCAT(' ', id) WHERE id IN (...)`, then the new positions.
+`varchar(25)` holds every position of the presets. Check the collation once when you create the table: `SELECT collation_name FROM information_schema.columns WHERE table_name = 'tasks' AND column_name = 'position'` must name a binary collation (empty means the database default, which is rarely binary). A wrong collation fails late, at the first position with a `!`: loading the rows returns a `NotOrdered` error that shows both positions. `SetUntrusted` would hide it and rewrite positions on every load, so fix the collation instead.
 
-Read the rows `ORDER BY position` into a list with `Set` (your own structs from `database/sql`, sqlx, pgx or GORM), and save only the rows each operation returns. The [Database chapter](https://nona9614.github.io/staquia/#view=database&lang=go) has the collations of every database and how to migrate an integer order column.
+Only PostgreSQL can defer the unique check to the end of the transaction. SQLite (drop `COLLATE` and `DEFERRABLE`, keep a plain `UNIQUE (list_id, position)`), MySQL and SQL Server check it row by row or statement by statement, so a `Repair` or `Rebalance` saved row by row can fail: a new position may still belong to a row saved a moment later. Save those rows in two steps in the same transaction: first `UPDATE tasks SET position = CONCAT(' ', id) WHERE id IN (...)`, then the new positions.
+
+Read the rows `ORDER BY position` into a list with `Set` (your own structs from `database/sql`, sqlx, pgx or GORM), and save only the rows each operation returns. A new row has no id until the `INSERT`, so take its position first, `list.Tail()` for the end or `list.Head()` for the top, and let the database give the id: `INSERT INTO tasks (list_id, title, position) VALUES (...) RETURNING id`. The [Database chapter](https://nona9614.github.io/staquia/#view=database&lang=go) has the tables for SQLite, MySQL and SQL Server, the ORM recipes and how to migrate an integer order column.
+<!-- stq:end database -->
 
 ## Concurrent edits (noise)
 
 When two clients move an item into the same gap at the same time, both get the **same** position and the unique constraint of the database rejects one of the writes. With noise every new position ends with random digits, so both writes succeed. The default system and the presets have **low** noise; `Create` and `FromCharacters` take the noise you pass:
 
 ```go
-options := staquia.PresetDefault.Options()
-options.Noise = staquia.NoiseHigh
-noisy := staquia.Must(staquia.New(options))
+noisy := staquia.PresetDefault.WithNoise(staquia.NoiseHigh)
 start, _ := noisy.Start()
 fmt.Println(start.Len()) // 7: N and two random digits
 ```
@@ -292,9 +318,9 @@ func (o Ordering) Between(before, after staquia.Position) (string, error) {
 The logic and the positions are the same; the API follows Go's conventions:
 
 - Errors are returned, not result objects: `*PositionError`, `*LexicalError[ID]` and `*CreateError`, with a `Kind` and sentinels for `errors.Is`. `OverflowError` is two kinds, `Overflow` and `EdgeReached`. The warnings return the position together with the error.
-- Systems are created with `New(Options)`, `Create` and `FromCharacters`, and the presets are functions (`Alphabet()`) and `Preset` values (`PresetAlphabet.Options()`).
+- Systems are created with `New(Options)`, `Create` and `FromCharacters`, and the presets are functions (`Alphabet()`) and `Preset` values (`PresetAlphabet.Options()`, `PresetAlphabet.WithNoise(NoiseOff)`).
 - The list is generic over the id and the value: `NewList(system, id, position)` takes the two accessors instead of requiring fields with fixed names.
-- The names of the standard library: `Append` / `Prepend` instead of `push` / `unshift`, `Remove` instead of `delete`, `Get` instead of `find`, `All()` instead of `toArray()`. A missing neighbor of `move` is `MoveAfter` or `MoveBefore`.
+- The names of the standard library: `Append` / `Prepend` instead of `push` / `unshift`, `Remove` instead of `delete`, `Get` instead of `find`, `All()` instead of `toArray()`. A missing neighbor of `move` is `MoveAfter` or `MoveBefore`, or a `nil` pointer of `MoveTo`.
 - `Deterministic()` and `Noisy()` return a new system instead of changing it, and `WithRandomizer` gives one system its own generator, a Go addition for parallel tests.
 - `position.Len()` is the length of the stored string (`"mmmmm!"` is 6); JavaScript's `position.length` is the length measured when the position was created, which doesn't count the zeroes that complete it (5). The checks use that measured length in every language.
 

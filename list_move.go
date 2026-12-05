@@ -16,6 +16,13 @@ func (l *LexicalList[ID, T]) MoveBefore(id, next ID) (LexicalItem[ID, T], error)
 	return l.move(id, nil, &next)
 }
 
+// MoveTo moves an item between previous and next, either of which may be nil, as they come from a request (a drop at
+// the top has no item before it): only previous moves it to the end, only next to the start. Both nil fails with
+// MissingNeighbors. It picks Move, MoveAfter or MoveBefore for you.
+func (l *LexicalList[ID, T]) MoveTo(id ID, previous, next *ID) (LexicalItem[ID, T], error) {
+	return l.move(id, previous, next)
+}
+
 // move is the move of every language: nil is no neighbor. The neighbors are checked as if the item was already out
 // of its place.
 func (l *LexicalList[ID, T]) move(id ID, previous, next *ID) (LexicalItem[ID, T], error) {

@@ -47,6 +47,15 @@ func TestNoiseDefaults(t *testing.T) {
 			staquia.NoiseOff {
 		t.Error("the created systems must have no noise")
 	}
+	for _, preset := range []staquia.Preset{staquia.PresetDefault, staquia.PresetAlphabet, staquia.PresetASCII,
+		staquia.PresetURLSafe, staquia.PresetBase36} {
+		if system := preset.WithNoise(staquia.NoiseOff); system.Noise() != staquia.NoiseOff || !system.IsDeterministic() {
+			t.Errorf("%v.WithNoise(NoiseOff) must have no noise", preset)
+		}
+		if preset.WithNoise(staquia.NoiseHigh).Noise() != staquia.NoiseHigh {
+			t.Errorf("%v.WithNoise(NoiseHigh) must have high noise", preset)
+		}
+	}
 }
 
 // presets_take_overrides: Should change the lengths and the noise of a preset.

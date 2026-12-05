@@ -187,3 +187,24 @@ func TestListMoveKeepsSelection(t *testing.T) {
 		t.Error("the selection must follow the moved item")
 	}
 }
+
+// MoveTo takes optional neighbors, as an HTTP handler gets them.
+func TestListMoveToOptionalNeighbors(t *testing.T) {
+	items := create(t, 1, 2, 3, 4)
+	one, two, three, four := 1, 2, 3, 4
+	if _, err := items.MoveTo(4, &one, &two); err != nil {
+		t.Fatal(err)
+	}
+	expectLinks(t, items, 1, 4, 2, 3)
+	if _, err := items.MoveTo(1, &three, nil); err != nil {
+		t.Fatal(err)
+	}
+	expectLinks(t, items, 4, 2, 3, 1)
+	if _, err := items.MoveTo(3, nil, &four); err != nil {
+		t.Fatal(err)
+	}
+	expectLinks(t, items, 3, 4, 2, 1)
+	if _, err := items.MoveTo(2, nil, nil); lexicalKind(err) != staquia.MissingNeighbors {
+		t.Errorf("no neighbors: got %v", err)
+	}
+}
