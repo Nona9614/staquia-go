@@ -2,7 +2,12 @@
 
 Select a version below to view the changelog history:
 
+- [Unreleased](#unreleased)
 - [Staquia 0.1.0](#v010) **Current**
+
+## Unreleased
+
+- README: the retry when two users move into the same gap (roll back, read again, move again); the ASCII preset row no longer lists `"`, which is below `#` anyway.
 
 ## V0.1.0
 
